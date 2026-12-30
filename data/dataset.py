@@ -224,8 +224,9 @@ class VideoTestDataset(Dataset):
         if T > self.num_frames:
             hr_frames = hr_frames[:self.num_frames]
 
-        # 生成 LR
+        # 生成 LR (确保 HR 尺寸可被 scale 整除)
         lr_h, lr_w = H // self.scale, W // self.scale
+        hr_frames = hr_frames[:, :, :lr_h * self.scale, :lr_w * self.scale]
         lr_frames = torch.nn.functional.interpolate(
             hr_frames, size=(lr_h, lr_w),
             mode='bicubic', align_corners=False
@@ -256,17 +257,18 @@ def get_dataloader(dataset_type='tiny', batch_size=2, num_workers=0,
         test_dataset = TinyDataset(
             num_sequences=20, num_frames=num_frames, scale=scale)
 
+    pin_mem = torch.cuda.is_available()
     train_loader = None
     if train_dataset is not None:
         train_loader = DataLoader(
             train_dataset, batch_size=batch_size,
             shuffle=True, num_workers=num_workers,
-            pin_memory=True, drop_last=True)
+            pin_memory=pin_mem, drop_last=True)
         print(f"训练集: {len(train_dataset)} 样本, batch_size={batch_size}")
 
     test_loader = DataLoader(
         test_dataset, batch_size=1,
-        shuffle=False, num_workers=num_workers, pin_memory=True)
+        shuffle=False, num_workers=num_workers, pin_memory=pin_mem)
     print(f"测试集: {len(test_dataset)} 样本")
 
     return train_loader, test_loader

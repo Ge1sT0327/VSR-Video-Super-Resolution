@@ -437,17 +437,17 @@ def plot_long_video_memory(memory_curve, save_path):
 # 批量生成
 # ============================================================
 
-def plot_all_from_logs(save_root='results/figures'):
+def plot_all_from_logs(save_root='results/figures', results_root='results'):
     """
-    批量从 results/ 目录加载各模型日志并生成全部12张图。
+    批量从 results_root 目录加载各模型日志并生成训练过程可视化图表。
     这是实验完成后的"一键可视化"入口。
     """
     os.makedirs(save_root, exist_ok=True)
 
     model_dirs = {
-        'BasicVSR': 'results/basicvsr_light',
-        '3D CNN': 'results/vsr_3dcnn',
-        'ConvLSTM': 'results/vsr_convlstm',
+        'BasicVSR': os.path.join(results_root, 'basicvsr_light'),
+        '3D CNN': os.path.join(results_root, 'vsr_3dcnn'),
+        'ConvLSTM': os.path.join(results_root, 'vsr_convlstm'),
     }
 
     all_logs = {}
@@ -462,7 +462,7 @@ def plot_all_from_logs(save_root='results/figures'):
         print("未找到训练日志。请先完成训练后再生成图表。")
         return
 
-    print(f"\n生成 12 张可视化图表 → {save_root}/")
+    print(f"\n生成训练过程可视化图表 → {save_root}/")
     print("=" * 60)
 
     # 4.1 训练过程类
@@ -474,3 +474,14 @@ def plot_all_from_logs(save_root='results/figures'):
     print("\n  [图D-I, J-L 需要使用实际评估数据填充, 提供了函数接口]")
 
     print(f"\n全部图表已保存到: {save_root}/")
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description='从训练日志生成 VSR 可视化图表')
+    parser.add_argument('--results_root', type=str, default='results_full',
+                        help='包含各模型 metrics_history.json 的目录')
+    parser.add_argument('--save_root', type=str, default='results_full/figures',
+                        help='输出图表目录')
+    cli_args = parser.parse_args()
+    plot_all_from_logs(save_root=cli_args.save_root, results_root=cli_args.results_root)

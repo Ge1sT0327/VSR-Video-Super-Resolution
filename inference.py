@@ -11,6 +11,7 @@ inference.py — 推理脚本
 import os
 import sys
 import glob
+import time
 import argparse
 import torch
 import torch.nn.functional as F
@@ -18,7 +19,7 @@ import numpy as np
 from PIL import Image
 import torchvision.transforms.functional as TF
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from models import create_model
 from utils.common import (calculate_psnr, calculate_ssim, save_image,
                            save_comparison, setup_device, tensor_to_numpy)
@@ -147,7 +148,6 @@ def main():
 
     # 推理
     print("\n[3/4] 超分重建...")
-    import time
     t0 = time.time()
     sr_frames = inference(model, lr_frames, device)
     elapsed = time.time() - t0

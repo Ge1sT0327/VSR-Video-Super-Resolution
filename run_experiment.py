@@ -61,6 +61,9 @@ def run_experiment(args):
         {'name': 'vsr_convlstm', 'desc': 'ConvLSTM (RNN时序建模)'},
     ]
 
+    if args.vimeo_root and args.dataset == 'tiny':
+        args.dataset = 'vimeo'
+
     # 根据模式配置参数
     if args.mode == 'quick':
         epochs = 2
@@ -165,13 +168,14 @@ def run_experiment(args):
     generate_report(trained_models, results_dir, args)
 
     # 自动生成可视化图表
-    try:
-        from utils.visualize import plot_all_from_logs
-        fig_dir = os.path.join(results_dir, 'figures')
-        print("\n  生成可视化图表...")
-        plot_all_from_logs(fig_dir)
-    except Exception as e:
-        print(f"  可视化生成失败 (可稍后手动运行): {e}")
+    if not args.skip_visualize:
+        try:
+            from utils.visualize import plot_all_from_logs
+            fig_dir = os.path.join(results_dir, 'figures')
+            print("\n  生成可视化图表...")
+            plot_all_from_logs(fig_dir)
+        except Exception as e:
+            print(f"  可视化生成失败 (可稍后手动运行): {e}")
 
     total_time = time.time() - start_time
     print(f"\n{'='*70}")

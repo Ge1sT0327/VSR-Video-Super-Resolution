@@ -27,7 +27,7 @@ import torch.optim as optim
 from torch.cuda.amp import autocast, GradScaler
 from torch.optim.lr_scheduler import CosineAnnealingLR, MultiStepLR
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from models import create_model
 from data.dataset import get_dataloader
 from utils.common import calculate_psnr, calculate_ssim, save_comparison, setup_device, count_parameters
@@ -90,6 +90,8 @@ def train_one_epoch(model, dataloader, criterion, optimizer, device, epoch,
     num_batches = 0
 
     for batch_idx, (lr_frames, hr_frames) in enumerate(dataloader):
+        if val_limit and batch_idx >= val_limit:
+            break
         lr_frames = lr_frames.to(device)
         hr_frames = hr_frames.to(device)
 
@@ -128,6 +130,8 @@ def evaluate(model, dataloader, device, save_dir=None, epoch=0, scale=4, use_amp
     total_psnr, total_ssim, count = 0, 0, 0
 
     for batch_idx, (lr_frames, hr_frames) in enumerate(dataloader):
+        if val_limit and batch_idx >= val_limit:
+            break
         lr_frames = lr_frames.to(device)
         hr_frames = hr_frames.to(device)
         if use_amp:
@@ -244,20 +248,23 @@ def main():
     metrics_history = []
 
     # 断点续训
-    if args.resume and os.path.exists(args.resume):
-        print(f"\n  [RESUME] 从 {args.resume} 恢复训练...")
-        ckpt = torch.load(args.resume, map_location=device, weights_only=True)
-        model.load_state_dict(ckpt.get('model_state_dict', ckpt))
-        if 'optimizer_state_dict' in ckpt:
-            optimizer.load_state_dict(ckpt['optimizer_state_dict'])
-        start_epoch = ckpt.get('epoch', 0) + 1
-        best_psnr = ckpt.get('psnr', 0)
-        print(f"  恢复至 epoch {start_epoch}, best PSNR={best_psnr:.2f} dB")
-        # 加载之前的 metrics history
-        json_path = os.path.join(save_dir, 'metrics_history.json')
-        if os.path.exists(json_path):
-            with open(json_path) as f:
-                metrics_history = json.load(f)
+    if args.resume:
+        if os.path.exists(args.resume):
+            print(f"\n  [RESUME] 从 {args.resume} 恢复训练...")
+            ckpt = torch.load(args.resume, map_location=device, weights_only=True)
+            model.load_state_dict(ckpt.get('model_state_dict', ckpt))
+            if 'optimizer_state_dict' in ckpt:
+                optimizer.load_state_dict(ckpt['optimizer_state_dict'])
+            start_epoch = ckpt.get('epoch', 0) + 1
+            best_psnr = ckpt.get('psnr', 0)
+            print(f"  恢复至 epoch {start_epoch}, best PSNR={best_psnr:.2f} dB")
+            # 加载之前的 metrics history
+            json_path = os.path.join(save_dir, 'metrics_history.json')
+            if os.path.exists(json_path):
+                with open(json_path) as f:
+                    metrics_history = json.load(f)
+        else:
+            print(f"\n  [WARN] 指定的断点文件不存在: {args.resume}，将从头开始训练。")
 
     use_amp = args.amp and not args.no_amp and torch.cuda.is_available()
     scaler = GradScaler() if use_amp else None

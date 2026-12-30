@@ -18,7 +18,7 @@ import torch.nn.functional as F
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from models import create_model
 from data.dataset import get_dataloader
 from utils.common import (calculate_psnr, calculate_ssim, save_image,
@@ -184,8 +184,10 @@ def main():
             ckpt = torch.load(path, map_location=device, weights_only=True)
             state = ckpt.get('model_state_dict', ckpt)
             model.load_state_dict(state)
-            print(f"  已加载: {path} (epoch={ckpt.get('epoch', '?')}, "
-                  f"PSNR={ckpt.get('psnr', '?'):.2f}dB)")
+            ep_info = ckpt.get('epoch', '?') if isinstance(ckpt, dict) else '?'
+            psnr_val = ckpt.get('psnr') if isinstance(ckpt, dict) else None
+            psnr_str = f"{psnr_val:.2f}dB" if isinstance(psnr_val, (int, float)) else "?"
+            print(f"  已加载: {path} (epoch={ep_info}, PSNR={psnr_str})")
         else:
             print(f"  * 模型文件不存在: {path}，使用随机初始化")
 
